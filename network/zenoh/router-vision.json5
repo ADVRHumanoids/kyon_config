@@ -1,0 +1,22 @@
+// Zenoh router on kyon-orin (10.24.15.101).
+// Run by the `zenoh_router` service in docker/kyon-noble-ros2-jetpack-r36.5/compose.yml.
+// Only the keys we change are listed; everything else is the zenoh default.
+{
+  mode: "router",
+
+  // Local nodes, plus the link opened by the embedded router.
+  listen: {
+    endpoints: [
+      "tcp/127.0.0.1:7447",
+      "tcp/10.24.15.101:7447",
+    ],
+  },
+
+  // Link to control (retried until it is up).
+  connect: { endpoints: ["tcp/10.24.15.102:7447"] },
+
+  scouting: {
+    multicast: { enabled: false },
+    gossip: { enabled: false },
+  },
+}

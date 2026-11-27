@@ -26,6 +26,7 @@ RUN rm -f /etc/apt/apt.conf.d/docker-clean && \
 RUN apt-get update && apt-get install -y \
     ros-$ROS_DISTRO-desktop \
     ros-$ROS_DISTRO-rmw-cyclonedds-cpp \
+    ros-$ROS_DISTRO-rmw-zenoh-cpp \
     libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
     gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
     gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-rtsp \

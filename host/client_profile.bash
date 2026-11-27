@@ -22,10 +22,18 @@ function kyon_connect_wg() {
     $_KYON_CLIENT_PROFILE_SCRIPT_DIR/../network/wg/connect-wg.bash "$@"
 }
 
-# enable zenoh bridge 
+# start the zenoh link to the robot: the rmw_zenoh router in zenoh mode,
+# the ros2dds bridge in cyclone mode (see network/rmw.bash)
 function kyon_connect_zenoh() {
-    cd $_KYON_CLIENT_PROFILE_SCRIPT_DIR/../docker/kyon-noble-ros2 
-    docker compose up -d zenoh_bridge_client
+    source $_KYON_CLIENT_PROFILE_SCRIPT_DIR/../network/rmw.bash
+    cd $_KYON_CLIENT_PROFILE_SCRIPT_DIR/../docker/kyon-noble-ros2
+    if [ "$KYON_RMW" = "zenoh" ]; then
+        docker compose stop zenoh_bridge_client
+        docker compose up -d zenoh_router_client
+    else
+        docker compose stop zenoh_router_client
+        docker compose up -d zenoh_bridge_client
+    fi
     cd -
 }
 

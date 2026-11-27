@@ -49,6 +49,15 @@ services:
     environment:
       - CUSTOM_PS=(xbot2_gui_server)
 
+  # rmw_zenoh router (KYON_RMW=zenoh in network/rmw.bash), on amax-kyon-iit.
+  zenoh_router:
+    extends: base
+    restart: always
+    entrypoint: bash -ic "exec ros2 run rmw_zenoh_cpp rmw_zenohd"
+    environment:
+      - CUSTOM_PS=(zenoh_router)
+      - ZENOH_ROUTER_CONFIG_URI=/home/user/xbot2_ws/src/kyon_config/network/zenoh/router-embedded.json5
+
   vector:
     image: timberio/vector:0.57.0-debian
     restart: unless-stopped

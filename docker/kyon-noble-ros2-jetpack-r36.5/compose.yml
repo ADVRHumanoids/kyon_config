@@ -44,6 +44,16 @@ services:
       - PATH=/usr/local/cuda-12.6/bin:/home/user/env/bin:/opt/ros/jazzy/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       - LD_LIBRARY_PATH=/usr/local/cuda-12.6/lib64
 
+  # rmw_zenoh router (KYON_RMW=zenoh in network/rmw.bash), on kyon-orin.
+  # Own entrypoint: dev's entrypoint would start a second mediamtx.
+  zenoh_router:
+    extends: dev
+    container_name: kyon-noble-ros2-jetpack-zenoh-router-1
+    entrypoint: ["/bin/bash", "-ic", "exec ros2 run rmw_zenoh_cpp rmw_zenohd"]
+    restart: always
+    environment:
+      - ZENOH_ROUTER_CONFIG_URI=/home/user/ros2_ws/src/kyon_config/network/zenoh/router-vision.json5
+
 secrets:
   # Read-only github deploy key for advrhumanoids/network_bridge, used at build
   # time to clone it. The file must exist and hold the key -- compose fails

@@ -146,7 +146,13 @@ Direct ROS 2 / DDS discovery relies on multicast, which is unavailable across a 
 - **`zenoh_bridge_server`** runs on `kyon-control` as part of the `kyon-noble-ros2` Docker stack. It bridges the local CycloneDDS network (using `network/cyclone/cyclonedds-control.xml`) to a Zenoh endpoint that listens on port `7447`.
 - **`zenoh_bridge_client`** runs on the remote client. It connects to `kyon-control:7447` through the WireGuard tunnel and re-exposes the bridged topics as a local ROS 2 network. `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` ensures the client's ROS 2 graph stays isolated from any other local DDS traffic.
 
-### 4. Reaching the robot over VPN
+### 4. Zenoh middleware (optional)
+
+Instead of CycloneDDS plus the two bridges above, the whole robot can run on `rmw_zenoh`, with one Zenoh router per PC and per client. It sends each topic once per host, even with several subscribers on that host. It also caps what VPN and Wi-Fi clients can pull (for example the lidar). It is off by default; the switch is `KYON_RMW` in `network/rmw.bash`, and every PC and client must use the same value. See [network/zenoh/README.md](network/zenoh/README.md).
+
+On the robot Wi-Fi, `kyon_connect_wg` now detects the `10.24.15.x` address: it tunnels to `10.24.15.102` and routes only `10.0.0.0/24` through WireGuard, so the robot LAN stays on Wi-Fi.
+
+### 5. Reaching the robot over VPN
 
 Once the VPN tunnel is up, the full robot LAN is reachable:
 

@@ -1,0 +1,18 @@
+// Zenoh router on a remote client (WAN or Wi-Fi, connected through WireGuard).
+// Run by the `zenoh_router_client` service in docker/kyon-noble-ros2/compose.yml.
+// Local nodes connect here, so every topic crosses the VPN once per client,
+// however many local subscribers it has.
+// Only the keys we change are listed; everything else is the zenoh default.
+{
+  mode: "router",
+
+  listen: { endpoints: ["tcp/127.0.0.1:7447"] },
+
+  // kyon-control over the VPN (retried until the tunnel is up).
+  connect: { endpoints: ["tcp/10.0.0.1:7447"] },
+
+  scouting: {
+    multicast: { enabled: false },
+    gossip: { enabled: false },
+  },
+}

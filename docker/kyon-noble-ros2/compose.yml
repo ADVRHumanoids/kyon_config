@@ -101,6 +101,26 @@ services:
       - ../../:/etc/kyon_config:ro
     command: "-l tcp/10.0.0.1:7447 --rest-http-port 8000"
 
+  # rmw_zenoh router (KYON_RMW=zenoh in network/rmw.bash), on kyon-control.
+  # Replaces zenoh_bridge_server, which must be stopped: both use port 7447.
+  zenoh_router:
+    extends: base
+    restart: always
+    entrypoint: bash -ic "exec ros2 run rmw_zenoh_cpp rmw_zenohd"
+    environment:
+      - CUSTOM_PS=(zenoh_router)
+      - ZENOH_ROUTER_CONFIG_URI=/home/user/xbot2_ws/src/kyon_config/network/zenoh/router-control.json5
+
+  # rmw_zenoh router (KYON_RMW=zenoh in network/rmw.bash), on a remote client:
+  # links to zenoh_router over the VPN. Replaces zenoh_bridge_client.
+  zenoh_router_client:
+    extends: base
+    restart: unless-stopped
+    entrypoint: bash -ic "exec ros2 run rmw_zenoh_cpp rmw_zenohd"
+    environment:
+      - CUSTOM_PS=(zenoh_router_client)
+      - ZENOH_ROUTER_CONFIG_URI=/home/user/xbot2_ws/src/kyon_config/network/zenoh/router-client.json5
+
   influxdb:
     image: influxdb:2.7
     restart: unless-stopped

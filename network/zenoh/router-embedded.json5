@@ -1,0 +1,23 @@
+// Zenoh router on amax-kyon-iit (10.24.15.100).
+// Run by the `zenoh_router` service in docker/kyon-noble-ros2-xeno/compose.yml.
+// Only the keys we change are listed; everything else is the zenoh default.
+{
+  mode: "router",
+
+  // Local nodes only: this router opens both of its robot links itself, so it
+  // does not need to accept connections from the LAN.
+  listen: { endpoints: ["tcp/127.0.0.1:7447"] },
+
+  // Full mesh: direct links to vision and control (retried until they are up).
+  connect: {
+    endpoints: [
+      "tcp/10.24.15.101:7447",
+      "tcp/10.24.15.102:7447",
+    ],
+  },
+
+  scouting: {
+    multicast: { enabled: false },
+    gossip: { enabled: false },
+  },
+}

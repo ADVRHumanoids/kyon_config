@@ -1,0 +1,15 @@
+// Zenoh session for every ROS 2 node (robot PCs and remote clients).
+// Selected by ZENOH_SESSION_CONFIG_URI when network/rmw.bash says "zenoh".
+// Client mode: the node talks only to its own host's router, which does all
+// cross-host routing, so each sample crosses a link once per host.
+// Only the keys we change are listed; everything else is the zenoh default.
+{
+  mode: "client",
+
+  connect: { endpoints: ["tcp/127.0.0.1:7447"] },
+
+  scouting: {
+    multicast: { enabled: false },
+    gossip: { enabled: false },
+  },
+}

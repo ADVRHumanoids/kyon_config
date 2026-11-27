@@ -1,0 +1,43 @@
+// Zenoh router on kyon-control (10.24.15.102): hub of the robot mesh and the
+// only entry point for external clients (WAN and Wi-Fi, both over WireGuard).
+// Run by the `zenoh_router` service in docker/kyon-noble-ros2/compose.yml.
+// Only the keys we change are listed; everything else is the zenoh default.
+{
+  mode: "router",
+
+  listen: {
+    // 0.0.0.0 rather than explicit addresses: wg0 (10.0.0.1) may come up after
+    // the container starts, and binding an address that does not exist yet
+    // would fail. Covers lo, eno2 (embedded/vision routers) and wg0 (clients).
+    endpoints: ["tcp/0.0.0.0:7447"],
+  },
+
+  // kyon-control accepts only; embedded and vision open the links to it.
+  connect: { endpoints: [] },
+
+  // Fixed topology: no automatic discovery of other zenoh nodes.
+  scouting: {
+    multicast: { enabled: false },
+    gossip: { enabled: false },
+  },
+
+  // Everything outside the robot arrives on wg0, so one interface rule caps
+  // what external clients can pull. Robot routers on eno2 are not affected.
+  // Key expressions follow rmw_zenoh: <domain_id>/<topic>/<type>/<type_hash>.
+  downsampling: [
+    {
+      id: "external_clients",
+      interfaces: ["wg0"],
+      flows: ["egress"],
+      rules: [
+        { key_expr: "*/lidar_points/**", freq: 1.0 },
+        { key_expr: "*/**/image/**", freq: 5.0 },
+        { key_expr: "*/**/depth/**", freq: 2.0 },
+      ],
+    },
+  ],
+
+  // Access control for external clients (e.g. deny publishing command topics
+  // from wg0) goes here as `access_control: { ... }`; see the zenoh ACL docs
+  // for the schema of the zenoh version bundled with rmw_zenoh.
+}

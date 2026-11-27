@@ -6,13 +6,29 @@
 
 set -euo pipefail
 
-SERVER_SSH="kyon@kyon03-robot"
+SERVER_HOST="kyon03-robot"
 SERVER_WG_IFACE="wg0"
 SERVER_WG_ADDR="10.0.0.1"
 SERVER_WG_PORT="51820"
 VPN_SUBNET="10.0.0"
 KEY_DIR="$HOME/.wireguard"
 CONF_FILE="/tmp/wg-kyon.conf"
+ROBOT_LAN="10.24.15.0/24"
+CONTROL_LAN_ADDR="10.24.15.102"
+
+# ── Robot LAN (e.g. Wi-Fi) or WAN? ────────────────────────────────────────────
+# On the robot LAN the client already reaches 10.24.15.0/24 directly: routing it
+# into the tunnel would also capture the tunnel's own packets. So route only the
+# VPN subnet, and talk to kyon-control by its LAN address (the router does not
+# port-forward for LAN clients).
+if ip -4 -o addr show | awk '{print $4}' | grep -q '^10\.24\.15\.'; then
+    SERVER_HOST="$CONTROL_LAN_ADDR"
+    TUNNEL_ALLOWED_IPS="${VPN_SUBNET}.0/24"
+    echo "On the robot LAN: tunnel to $SERVER_HOST, routing ${VPN_SUBNET}.0/24 only."
+else
+    TUNNEL_ALLOWED_IPS="${VPN_SUBNET}.0/24, ${ROBOT_LAN}"
+fi
+SERVER_SSH="kyon@${SERVER_HOST}"
 
 # ── Guards ────────────────────────────────────────────────────────────────────
 for cmd in wg wg-quick ssh sshpass; do
@@ -85,8 +101,8 @@ PrivateKey = ${LOCAL_PRIVKEY}
 
 [Peer]
 PublicKey           = ${SERVER_PUBKEY}
-Endpoint            = kyon03-robot:${SERVER_WG_PORT}
-AllowedIPs          = 10.0.0.0/24, 10.24.15.0/24
+Endpoint            = ${SERVER_HOST}:${SERVER_WG_PORT}
+AllowedIPs          = ${TUNNEL_ALLOWED_IPS}
 PersistentKeepalive = 25
 EOF
 chmod 600 "$CONF_FILE"

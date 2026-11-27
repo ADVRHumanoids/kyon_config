@@ -11,6 +11,9 @@ RUN git clone https://github.com/advrhumanoids/ros2_config.git && \
     mkdir build && cd build && \
     cmake .. -DROS2_IP=$ROS_IP 
 
+# zenoh middleware (KYON_RMW=zenoh in network/rmw.bash)
+RUN sudo apt update && sudo apt install -y ros-jazzy-rmw-zenoh-cpp
+
 # add robot config to bashrc
 RUN echo 'source ~/xbot2_ws/src/kyon_config/$CONFIG_PATH_DOCKER' >> ~/.bashrc
 
