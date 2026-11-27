@@ -29,6 +29,7 @@
       id: "external_clients",
       interfaces: ["wg0"],
       flows: ["egress"],
+      messages: ["put"],
       rules: [
         { key_expr: "*/lidar_points/**", freq: 1.0 },
         { key_expr: "*/**/image/**", freq: 5.0 },

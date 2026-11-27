@@ -98,6 +98,11 @@ nload eno1                             # bandwidth must not double
 ros2 topic hz /lidar_points            # ≈ 1 Hz
 ```
 
+## Local simulation
+
+`test/zenoh-sim/` runs this topology on one machine with these exact files; see
+its README. Run `test/zenoh-sim/run_test.bash` after changing anything here.
+
 ## Known limits
 
 - **ZED container.** `zed_ros2_jazzy_container` is third-party and not built from this
@@ -105,10 +110,10 @@ ros2 topic hz /lidar_points            # ≈ 1 Hz
   ZED nodes join a Zenoh graph.
 - **Latency.** Every message takes one extra hop through the local router. Measure
   the 1 kHz `/xbotcore/*` topics before relying on Zenoh for control.
-- **Config schema.** The `downsampling` keys (`interfaces`, `flows`, `rules`) follow
-  Zenoh 1.x and have changed between releases. Check them against the Zenoh version
-  bundled with the installed rmw_zenoh: an unknown key makes the router refuse to
-  start.
+- **Config schema.** Checked against rmw_zenoh 0.2.13 (Jazzy). The `downsampling`
+  keys have changed between Zenoh releases (`messages` is required in this one).
+  Re-check them when rmw_zenoh is upgraded: an invalid key makes the router refuse
+  to start.
 - **Shared memory.** Not enabled. Zenoh SHM between nodes and their local router
   would also remove the loopback copy; it needs `transport.shared_memory` in both
   configs and a shared `/dev/shm` (`ipc: host`) across the containers.

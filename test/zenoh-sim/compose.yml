@@ -1,0 +1,125 @@
+# Local simulation of the Kyon Zenoh topology: the three robot PCs and one
+# remote VPN client as containers, using the repo's own router/session configs
+# and docker profiles (mounted read-only). See README.md.
+#
+# The networks reuse the robot's real subnets but are internal, L2-only bridges
+# with no address on the host (inhibit_ipv4): no host routes are added, so a
+# live VPN to the real robot (10.0.0.0/24, 10.24.15.0/24) keeps working.
+name: kyon-zenoh-sim
+
+x-sim: &sim
+  build: .
+  image: kyon-zenoh-sim:latest
+  init: true
+  volumes:
+    - ../..:/kyon_config:ro
+
+# a node container shares the network namespace of its "machine", so nodes
+# reach the machine's router on 127.0.0.1 exactly as on the robot
+x-shell: &shell
+  <<: *sim
+  command: ["sleep", "infinity"]
+
+services:
+  # ── machines: each one only holds a network namespace (the "host") ────────
+  control:
+    <<: *sim
+    hostname: kyon-control
+    cap_add: [NET_ADMIN]   # to rename the VPN-side interface to wg0
+    networks:
+      robot_lan: { ipv4_address: 10.24.15.102 }
+      vpn: { ipv4_address: 10.0.0.1 }
+    environment:
+      RENAME_TO_WG0: 10.0.0.1
+    command: ["machine"]
+
+  embedded:
+    <<: *sim
+    hostname: amax-kyon-iit
+    networks:
+      robot_lan: { ipv4_address: 10.24.15.100 }
+    command: ["machine"]
+
+  vision:
+    <<: *sim
+    hostname: kyon-orin
+    networks:
+      robot_lan: { ipv4_address: 10.24.15.101 }
+    command: ["machine"]
+
+  client:
+    <<: *sim
+    hostname: remote-client
+    networks:
+      vpn: { ipv4_address: 10.0.0.10 }
+    command: ["machine"]
+
+  # ── one rmw_zenohd router per machine, as the zenoh_router compose services ─
+  # separate containers, so a router restarts like a process on the real host
+  control_router:
+    <<: *sim
+    network_mode: service:control
+    depends_on: [control]
+    environment: { ZENOH_ROUTER_CONFIG_URI: /kyon_config/network/zenoh/router-control.json5 }
+    command: ["router"]
+  embedded_router:
+    <<: *sim
+    network_mode: service:embedded
+    depends_on: [embedded]
+    environment: { ZENOH_ROUTER_CONFIG_URI: /kyon_config/network/zenoh/router-embedded.json5 }
+    command: ["router"]
+  vision_router:
+    <<: *sim
+    network_mode: service:vision
+    depends_on: [vision]
+    environment: { ZENOH_ROUTER_CONFIG_URI: /kyon_config/network/zenoh/router-vision.json5 }
+    command: ["router"]
+  client_router:
+    <<: *sim
+    network_mode: service:client
+    depends_on: [client]
+    environment: { ZENOH_ROUTER_CONFIG_URI: /kyon_config/network/zenoh/router-client.json5 }
+    command: ["router"]
+
+  # ── workload ──────────────────────────────────────────────────────────────
+  # fake QT128: PointCloud2 on /lidar_points, reliable keep-last 10 like the driver
+  lidar:
+    <<: *sim
+    network_mode: service:control
+    depends_on: [control_router]
+    restart: unless-stopped
+    environment:
+      PROFILE: control
+      LIDAR_POINTS: ${LIDAR_POINTS:-100000}   # x 32 B = 3.2 MB per cloud
+      LIDAR_RATE: ${LIDAR_RATE:-10}
+    command: ["node", "python3", "/kyon_config/test/zenoh-sim/fake_lidar.py"]
+
+  joint_states:
+    <<: *sim
+    network_mode: service:embedded
+    depends_on: [embedded_router]
+    restart: unless-stopped
+    environment:
+      PROFILE: embedded
+    command: ["node", "ros2", "topic", "pub", "-r", "100", "/xbotcore/joint_states",
+              "sensor_msgs/msg/JointState", "{name: [j1], position: [0.0]}"]
+
+  # idle shells in each namespace, used by run_test.bash to start probes
+  control_shell:  { <<: *shell, network_mode: service:control,  depends_on: [control],  environment: { PROFILE: control } }
+  embedded_shell: { <<: *shell, network_mode: service:embedded, depends_on: [embedded], environment: { PROFILE: embedded } }
+  vision_shell:   { <<: *shell, network_mode: service:vision,   depends_on: [vision],   environment: { PROFILE: perception } }
+  client_shell:   { <<: *shell, network_mode: service:client,   depends_on: [client],   environment: { PROFILE: client } }
+
+networks:
+  robot_lan:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+    ipam:
+      config: [{ subnet: 10.24.15.0/24, gateway: 10.24.15.1 }]
+  vpn:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+    ipam:
+      config: [{ subnet: 10.0.0.0/24, gateway: 10.0.0.254 }]
