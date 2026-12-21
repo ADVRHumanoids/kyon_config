@@ -1,6 +1,9 @@
 Kyon diagnostics glossary (facts about the report fields; meanings marked "not documented" must not be guessed).
 
-Robot: Kyon quadruped, legs only. Joints per leg N = 1..4: hip_roll_N, hip_pitch_N, knee_pitch_N. Each joint has one EtherCAT drive; hardware ids like A0368 are drive serials.
+Robot: Kyon quadruped; the configuration varies and the report's robot line lists the joints present.
+  Legs N = 1..4: hip_roll_N, hip_pitch_N, knee_pitch_N; with wheels also ankle_yaw_N and wheel_joint_N.
+  Optional arms A = 1..2: shoulder_yaw_A, shoulder_pitch_A, elbow_pitch_A, wrist_pitch_A, wrist_yaw_A; grippers dagana_A_clamp_joint.
+  Each joint has one EtherCAT drive; hardware ids like A0368 are drive serials.
 Which leg number is front or rear, left or right: not documented.
 
 Diagnostics sources:
