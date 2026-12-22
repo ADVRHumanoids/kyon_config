@@ -25,7 +25,10 @@ Diagnostics sources:
   rtso: 0 on all drives together means the hardware safety line stopped the robot; what opened it (emergency stop button, power,
   wiring) is not in the report. oe: 0 with rtso: 1 means the drive was disabled or faulted without STO.
   safe: true is XBot2's software safety flag, shared by all joints. XBot2 sets it when a drive leaves operation enabled, when a
-  command is invalid or outside limits, or on request; so after an STO it is a consequence, not the cause. The report does not say which.
+  command is invalid or outside limits, or on request; so after an STO it is a consequence, not the cause. When
+  "safety_enabled changed 0 -> 1" is followed by a text in brackets, that is the first cause, recorded by XBot2; the joint it names is
+  the one that triggered, all others only follow. Without it, the cause is not known. A reference outside its limits, invalid or jumping
+  comes from the software that sends the commands, not from the joint. A request comes from an operator or a program.
   With oe: 0 the joint does not hold position and may move under gravity.
 - Checks of /xbot/joint/<joint>/ for faults that the drive does not report, present only when enabled:
   joint_frozen_time (s): how long the motor encoder reading has not changed while the reference moves. Above 0.1 s is a frozen encoder.
