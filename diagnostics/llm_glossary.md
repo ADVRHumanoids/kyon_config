@@ -27,6 +27,10 @@ Diagnostics sources:
   safe: true is XBot2's software safety flag, shared by all joints. XBot2 sets it when a drive leaves operation enabled, when a
   command is invalid or outside limits, or on request; so after an STO it is a consequence, not the cause. The report does not say which.
   With oe: 0 the joint does not hold position and may move under gravity.
+- Checks of /xbot/joint/<joint>/ for faults that the drive does not report, present only when enabled:
+  joint_frozen_time (s): how long the motor encoder reading has not changed while the reference moves. Above 0.1 s is a frozen encoder.
+  joint_no_torque_time (s): how long the motor has given under 20% of a clearly demanded torque. With warn and fault at 0 it is a motor
+  or drive that lost torque without reporting it; with last_err MxTorLmt it is a severe torque limit.
 - Drive codes (last_err): Synapticon SOMANET error report codes (object 0x203F), listed in full at the end.
   Seen on Kyon: MxTorLmt raises the warning counter, not the fault counter. ExAnSnsr came with a fault at 89 C motor
   temperature; which sensor is wired as external analog input on Kyon is not documented.
