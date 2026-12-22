@@ -14,14 +14,19 @@ Diagnostics sources:
   "torque rms too high (above 1/3 of rated torque)" is a WARN for sustained load. A plain "mean, std, min, max" message means OK.
 - /xbot/joint/<joint>/joint_status: drive state in one line:
   temp: A/B = motor temperature / drive board temperature, both in C (B is not a limit and not ambient).
+  Either one above 65 C makes joint_status a WARN, above 75 C an ERROR, even without a drive warning or fault.
   warn: number of drive warnings in the window (equals warn_count; 1001 means a warning in every sample).
   fault: drive fault counter (equals fault_count). last_err: last error or warning code reported by the drive.
-  motor_status: the drive's CiA 402 statusword (object 0x6041), low byte. Bits: 0 ready to switch on (rtso), 1 switched on,
+  motor_status: the drive's CiA 402 statusword (object 0x6041), low byte. Bit 0 (rtso) is not the standard
+  bit: it is the drive's STO safety input, 1 = released, 0 = Safe Torque Off active (hardware safety line). Bits: 1 switched on,
   2 operation enabled (oe), 3 fault, 4 voltage enabled, 5 quick stop (0 = quick stop active), 6 switch on disabled, 7 warning.
   55 = Operation enabled (normal); 183 = 55 + warning bit 7 (a warning is not a fault and does not change the drive state;
-  its cause is in last_err); 48 = rtso, switched on and oe all 0: operation is not enabled and the joint produces no torque.
-  safe: true is seen together with rtso: 0 and oe: 0 (motor_status 48); in these windows joint torque is near 0, so the joint
-  does not hold position and may move under gravity. Which component sets safe is not documented.
+  its cause is in last_err); 48 = rtso, switched on and oe all 0: STO is active, operation is not enabled and the joint produces no torque.
+  rtso: 0 on all drives together means the hardware safety line stopped the robot; what opened it (emergency stop button, power,
+  wiring) is not in the report. oe: 0 with rtso: 1 means the drive was disabled or faulted without STO.
+  safe: true is XBot2's software safety flag, shared by all joints. XBot2 sets it when a drive leaves operation enabled, when a
+  command is invalid or outside limits, or on request; so after an STO it is a consequence, not the cause. The report does not say which.
+  With oe: 0 the joint does not hold position and may move under gravity.
 - Drive codes (last_err): Synapticon SOMANET error report codes (object 0x203F), listed in full at the end.
   Seen on Kyon: MxTorLmt raises the warning counter, not the fault counter. ExAnSnsr came with a fault at 89 C motor
   temperature; which sensor is wired as external analog input on Kyon is not documented.
