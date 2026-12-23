@@ -9,7 +9,7 @@ alias ssh_vision='ssh kyon@10.24.15.101'
 source $_KYON_CLIENT_PROFILE_SCRIPT_DIR/../docker/kyon-noble-ros2/setup.sh
 
 # specific ros domain id for clients to avoid any overlap with the local ros2 network
-export ROS_DOMAIN_ID=42
+export ROS_DOMAIN_ID=15
 
 # configure ros automatic discovery range to localhost only, to avoid any overlap with the robot's lan
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST

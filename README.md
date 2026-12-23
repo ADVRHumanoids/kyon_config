@@ -106,7 +106,7 @@ $ source <path/to/kyon_config>/host/client_profile.bash
 
 This profile sets up:
 - SSH aliases `ssh_control` and `ssh_embedded` for quick access to the robot PCs.
-- `ROS_DOMAIN_ID=42` and `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` to isolate the client's ROS 2 graph from any local network traffic.
+- `ROS_DOMAIN_ID=15` and `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` to isolate the client's ROS 2 graph from any local network traffic.
 - `ZENOH_BRIDGE_ARGS` pointing at `kyon-control`'s Zenoh endpoint (`tcp/10.24.15.102:7447`).
 - The `kyon` shell function (via `docker/kyon-noble-ros2/setup.sh`) to enter the client-side ROS 2 container.
 - Helper functions `kyon_connect_wg`, `kyon_connect_zenoh`, and `kyon_connect` (see below).
