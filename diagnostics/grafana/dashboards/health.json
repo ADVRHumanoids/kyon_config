@@ -1,1180 +1,1831 @@
 {
-  "apiVersion": "dashboard.grafana.app/v2",
-  "kind": "Dashboard",
-  "metadata": {
-    "name": "advq9fp",
-    "namespace": "default",
-    "uid": "c60ea352-35b4-481c-bfeb-2df8b25b1451",
-    "resourceVersion": "1788085985398994",
-    "generation": 24,
-    "creationTimestamp": "2026-08-05T16:00:23Z",
-    "labels": {
-      "grafana.app/deprecatedInternalID": "4370154890330112"
+  "annotations": [
+    {
+      "kind": "AnnotationQuery",
+      "spec": {
+        "builtIn": true,
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "query": {
+          "datasource": {
+            "name": "-- Grafana --"
+          },
+          "group": "grafana",
+          "kind": "DataQuery",
+          "spec": {},
+          "version": "v0"
+        }
+      }
+    }
+  ],
+  "cursorSync": "Off",
+  "editable": true,
+  "elements": {
+    "panel-1": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"joint_torque\" and\n    r._field == \"${Field:raw}\"\n  )\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {},
+            "transformations": [
+              {
+                "group": "sortBy",
+                "kind": "Transformation",
+                "spec": {
+                  "options": {
+                    "fields": {},
+                    "sort": [
+                      {
+                        "desc": true,
+                        "field": "_value"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "description": "",
+        "id": 1,
+        "links": [],
+        "title": "Torque (${Reduction} over period)",
+        "vizConfig": {
+          "group": "bargauge",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "continuous-GrYlRd"
+                },
+                "displayName": "${__field.labels.name}",
+                "fieldMinMax": false,
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "red",
+                      "value": 80
+                    }
+                  ]
+                },
+                "unit": "forceNm"
+              },
+              "overrides": []
+            },
+            "options": {
+              "displayMode": "lcd",
+              "legend": {
+                "calcs": [],
+                "displayMode": "list",
+                "overflow": "ellipsis",
+                "placement": "bottom",
+                "showLegend": false
+              },
+              "maxVizHeight": 300,
+              "minVizHeight": 16,
+              "minVizWidth": 8,
+              "namePlacement": "auto",
+              "orientation": "horizontal",
+              "reduceOptions": {
+                "calcs": [
+                  "max"
+                ],
+                "fields": "",
+                "values": true
+              },
+              "showUnfilled": true,
+              "sizing": "auto",
+              "valueMode": "color"
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
     },
-    "annotations": {
-      "grafana.app/createdBy": "user:u000000001",
-      "grafana.app/saved-from-ui": "Grafana v13.1.2 (7f247b37a4)",
-      "grafana.app/updatedBy": "user:u000000001",
-      "grafana.app/updatedTimestamp": "2026-08-30T10:33:05Z"
+    "panel-10": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "import \"date\"\nimport \"internal/debug\"\n\nminimumStart = date.sub(d: duration(v: \"${MinimumFaultHistory:raw}\"), from: v.timeRangeStop)\nhistoryStart = if v.timeRangeStart < minimumStart then v.timeRangeStart else minimumStart\n\nsecondsToTime = (seconds) =>\n    if float(v: seconds) > 0.0 then time(v: int(v: float(v: seconds) * 1000000000.0))\n    else debug.null(type: \"time\")\n\nsnapshots = from(bucket: \"diagnostics\")\n    |> range(start: historyStart, stop: v.timeRangeStop)\n    |> filter(fn: (r) => r._measurement == \"fault\")\n    |> filter(fn: (r) =>\n        r._field == \"level\" or\n        r._field == \"fault_count\" or\n        r._field == \"fault_report\" or\n        r._field == \"occurrence_count\" or\n        r._field == \"last_fault_report\" or\n        r._field == \"last_fault_detected_at\" or\n        r._field == \"last_fault_cleared_at\" or\n        r._field == \"last_fault_chatter_count\"\n    )\n    |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n    |> sort(columns: [\"_time\"], desc: true)\n    |> unique(column: \"last_fault_detected_at\")\n    |> map(fn: (r) => ({\n        r with\n        report: if exists r.last_fault_report then string(v: r.last_fault_report) else \"\",\n        detected: if exists r.last_fault_detected_at then float(v: r.last_fault_detected_at) else 0.0,\n        cleared: if exists r.last_fault_cleared_at then float(v: r.last_fault_cleared_at) else 0.0\n    }))\n\noccurrence = (r) => r.hw_id + \"\\n\" + r.path + \"\\n\" + r.report + \"\\n\" + string(v: r.detected)\n\nactiveOccurrences = snapshots\n    |> sort(columns: [\"_time\"])\n    |> last(column: \"level\")\n    |> filter(fn: (r) => r._time >= v.timeRangeStart)\n    |> filter(fn: (r) => exists r.fault_count and int(v: r.fault_count) > 0 and r.report != \"\" and r.cleared == 0.0)\n    |> map(fn: (r) => ({occurrence: occurrence(r: r)}))\n    |> group()\n    |> findColumn(fn: (key) => true, column: \"occurrence\")\n\nsnapshots\n    |> map(fn: (r) => {\n        pastFault = r.report != \"\" and not contains(value: occurrence(r: r), set: activeOccurrences)\n\n        return {\n            r with\n            retained_report: if pastFault then r.report else debug.null(type: \"string\"),\n            retained_detected: if pastFault then r.detected else debug.null(type: \"float\"),\n            retained_cleared: if pastFault then r.cleared else debug.null(type: \"float\"),\n            retained_chatter:\n                if not pastFault then debug.null(type: \"int\")\n                else if exists r.last_fault_chatter_count then int(v: r.last_fault_chatter_count)\n                else -1\n        }\n    })\n    |> sort(columns: [\"_time\"])\n    |> fill(column: \"retained_report\", usePrevious: true)\n    |> fill(column: \"retained_detected\", usePrevious: true)\n    |> fill(column: \"retained_cleared\", usePrevious: true)\n    |> fill(column: \"retained_chatter\", usePrevious: true)\n    |> last(column: \"level\")\n    |> filter(fn: (r) => r._time >= v.timeRangeStart)\n    |> map(fn: (r) => ({\n        name: r.name,\n        level: int(v: r.level),\n        fault_report:\n            if exists r.fault_report and string(v: r.fault_report) != \"\" then string(v: r.fault_report)\n            else if exists r.fault_count and int(v: r.fault_count) == 1 and r.cleared == 0.0 then r.report\n            else \"\",\n        active_since:\n            if exists r.fault_count and int(v: r.fault_count) > 0 and r.cleared == 0.0 then secondsToTime(seconds: r.detected)\n            else debug.null(type: \"time\"),\n        last_fault_report: if exists r.retained_report then r.retained_report else \"\",\n        last_raised:\n            if exists r.retained_detected then secondsToTime(seconds: r.retained_detected)\n            else debug.null(type: \"time\"),\n        last_cleared:\n            if exists r.retained_cleared then secondsToTime(seconds: r.retained_cleared)\n            else debug.null(type: \"time\"),\n        fault_count:\n            if exists r.fault_count then int(v: r.fault_count)\n            else debug.null(type: \"int\"),\n        occurrence_count:\n            if exists r.occurrence_count then int(v: r.occurrence_count)\n            else debug.null(type: \"int\"),\n        last_fault_chatter_count:\n            if exists r.retained_chatter and r.retained_chatter >= 0 then r.retained_chatter\n            else debug.null(type: \"int\")\n    }))\n    |> group()"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {},
+            "transformations": [
+              {
+                "group": "organize",
+                "kind": "Transformation",
+                "spec": {
+                  "options": {
+                    "excludeByName": {},
+                    "includeByName": {},
+                    "indexByName": {
+                      "active_since": 3,
+                      "fault_count": 4,
+                      "fault_report": 2,
+                      "last_cleared": 8,
+                      "last_fault_chatter_count": 9,
+                      "last_fault_report": 6,
+                      "last_raised": 7,
+                      "level": 1,
+                      "name": 0,
+                      "occurrence_count": 5
+                    },
+                    "renameByName": {}
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "description": "Active since shows when the current fault began. Past fault columns show a separate prior occurrence observed in the history window. A blank clear time means no clear was recorded.",
+        "id": 10,
+        "links": [],
+        "title": "Health current state",
+        "vizConfig": {
+          "group": "table",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "thresholds"
+                },
+                "custom": {
+                  "align": "auto",
+                  "cellOptions": {
+                    "type": "auto"
+                  },
+                  "filterable": true,
+                  "footer": {
+                    "reducers": []
+                  },
+                  "inspect": false
+                },
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    },
+                    {
+                      "color": "semi-dark-red",
+                      "value": 2
+                    }
+                  ]
+                }
+              },
+              "overrides": [
+                {
+                  "matcher": {
+                    "id": "byName",
+                    "options": "level",
+                    "scope": "series"
+                  },
+                  "properties": [
+                    {
+                      "id": "custom.cellOptions",
+                      "value": {
+                        "applyToRow": true,
+                        "mode": "basic",
+                        "type": "color-background"
+                      }
+                    },
+                    {
+                      "id": "custom.width",
+                      "value": 90
+                    }
+                  ]
+                },
+                {
+                  "matcher": {
+                    "id": "byName",
+                    "options": "name",
+                    "scope": "series"
+                  },
+                  "properties": [
+                    {
+                      "id": "custom.width",
+                      "value": 162
+                    }
+                  ]
+                },
+                {
+                  "matcher": {
+                    "id": "byName",
+                    "options": "last_fault_report",
+                    "scope": "series"
+                  },
+                  "properties": [
+                    {
+                      "id": "custom.width",
+                      "value": 152
+                    },
+                    {
+                      "id": "displayName",
+                      "value": "Last past fault"
+                    }
+                  ]
+                },
+                {
+                  "matcher": {
+                    "id": "byName",
+                    "options": "last_raised",
+                    "scope": "series"
+                  },
+                  "properties": [
+                    {
+                      "id": "custom.width",
+                      "value": 206
+                    },
+                    {
+                      "id": "displayName",
+                      "value": "Past fault detected"
+                    }
+                  ]
+                },
+                {
+                  "matcher": {
+                    "id": "byName",
+                    "options": "last_cleared",
+                    "scope": "series"
+                  },
+                  "properties": [
+                    {
+                      "id": "custom.width",
+                      "value": 211
+                    },
+                    {
+                      "id": "displayName",
+                      "value": "Past fault reported clear"
+                    }
+                  ]
+                },
+                {
+                  "matcher": {
+                    "id": "byName",
+                    "options": "fault_report",
+                    "scope": "series"
+                  },
+                  "properties": [
+                    {
+                      "id": "displayName",
+                      "value": "Active fault"
+                    }
+                  ]
+                },
+                {
+                  "matcher": {
+                    "id": "byName",
+                    "options": "fault_count",
+                    "scope": "series"
+                  },
+                  "properties": [
+                    {
+                      "id": "displayName",
+                      "value": "Active faults"
+                    }
+                  ]
+                },
+                {
+                  "matcher": {
+                    "id": "byName",
+                    "options": "occurrence_count",
+                    "scope": "series"
+                  },
+                  "properties": [
+                    {
+                      "id": "displayName",
+                      "value": "Occurrences since startup"
+                    }
+                  ]
+                },
+                {
+                  "matcher": {
+                    "id": "byName",
+                    "options": "last_fault_chatter_count",
+                    "scope": "series"
+                  },
+                  "properties": [
+                    {
+                      "id": "displayName",
+                      "value": "Past fault chatter"
+                    }
+                  ]
+                },
+                {
+                  "matcher": {
+                    "id": "byName",
+                    "options": "active_since",
+                    "scope": "series"
+                  },
+                  "properties": [
+                    {
+                      "id": "displayName",
+                      "value": "Active since"
+                    },
+                    {
+                      "id": "custom.width",
+                      "value": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            "options": {
+              "cellHeight": "sm",
+              "enablePagination": false,
+              "showHeader": true,
+              "sortBy": [
+                {
+                  "desc": true,
+                  "displayName": "level"
+                }
+              ]
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
+    },
+    "panel-11": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "import \"date\"\nimport \"internal/debug\"\n\nminimumStart = date.sub(d: duration(v: \"${MinimumFaultHistory:raw}\"), from: v.timeRangeStop)\nhistoryStart = if v.timeRangeStart < minimumStart then v.timeRangeStart else minimumStart\n\nheartbeatTimeout = 3s\n\nsamples = from(bucket: \"diagnostics\")\n    |> range(start: historyStart, stop: v.timeRangeStop)\n    |> filter(fn: (r) => r._measurement == \"fault\" and r._field == \"level\")\n\naffectedSources = samples\n    |> filter(fn: (r) => r._value > 0)\n    |> group(columns: [\"hw_id\", \"name\", \"path\"])\n    |> first()\n    |> map(fn: (r) => ({source: r.hw_id + \"\\n\" + r.path}))\n    |> group()\n    |> findColumn(fn: (key) => true, column: \"source\")\n\nvisible = samples\n    |> filter(fn: (r) => contains(value: r.hw_id + \"\\n\" + r.path, set: affectedSources))\n    |> keep(columns: [\"_time\", \"_value\", \"hw_id\", \"name\", \"path\"])\n    |> group(columns: [\"hw_id\", \"name\", \"path\"])\n    |> sort(columns: [\"_time\"])\n    |> map(fn: (r) => ({r with _value: int(v: r._value)}))\n\n// End a state after three missed one-second heartbeats.\ngaps = visible\n    |> elapsed(unit: 1ns)\n    |> filter(fn: (r) => r.elapsed > int(v: heartbeatTimeout))\n    |> map(fn: (r) => ({\n        r with\n        _time: time(v: int(v: r._time) - r.elapsed + int(v: heartbeatTimeout)),\n        _value: debug.null(type: \"int\")\n    }))\n    |> drop(columns: [\"elapsed\"])\n\ntrailingGaps = visible\n    |> last()\n    |> map(fn: (r) => ({\n        r with\n        _time: time(v: int(v: r._time) + int(v: heartbeatTimeout)),\n        _value: debug.null(type: \"int\")\n    }))\n    |> filter(fn: (r) => r._time < v.timeRangeStop)\n\nunion(tables: [visible, gaps, trailingGaps])\n    |> sort(columns: [\"_time\"])\n    // Use -1 only in the comparison column so gaps stay null in the timeline.\n    |> duplicate(column: \"_value\", as: \"change\")\n    |> fill(column: \"change\", value: -1)\n    |> difference(columns: [\"change\"], keepFirst: true)\n    |> filter(fn: (r) => not exists r.change or r.change != 0)\n    |> drop(columns: [\"change\"])"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {
+              "timeFrom": "${FaultTimelineRange}"
+            },
+            "transformations": []
+          }
+        },
+        "description": "",
+        "id": 11,
+        "links": [],
+        "title": "Health timeline",
+        "vizConfig": {
+          "group": "state-timeline",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "thresholds"
+                },
+                "custom": {
+                  "axisPlacement": "auto",
+                  "fillOpacity": 70,
+                  "hideFrom": {
+                    "legend": false,
+                    "tooltip": false,
+                    "viz": false
+                  },
+                  "insertNulls": false,
+                  "lineWidth": 0,
+                  "spanNulls": false
+                },
+                "displayName": "${__field.labels.name}",
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "#EAB839",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 2
+                    }
+                  ]
+                }
+              },
+              "overrides": []
+            },
+            "options": {
+              "alignValue": "left",
+              "annotations": {
+                "clustering": -1,
+                "multiLane": false
+              },
+              "legend": {
+                "displayMode": "list",
+                "overflow": "ellipsis",
+                "placement": "bottom",
+                "showLegend": false
+              },
+              "mergeValues": true,
+              "rowHeight": 0.9,
+              "showValue": "never",
+              "tooltip": {
+                "hideZeros": false,
+                "mode": "single",
+                "sort": "none"
+              }
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
+    },
+    "panel-12": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "import \"date\"\nimport \"internal/debug\"\n\nminimumStart = date.sub(d: duration(v: \"${MinimumFaultHistory:raw}\"), from: v.timeRangeStop)\nhistoryStart = if v.timeRangeStart < minimumStart then v.timeRangeStart else minimumStart\n\nsnapshots = from(bucket: \"diagnostics\")\n    |> range(start: historyStart, stop: v.timeRangeStop)\n    |> filter(fn: (r) => r._measurement == \"fault\")\n    |> filter(fn: (r) =>\n        r._field == \"fault_count\" or\n        r._field == \"last_fault_detected_at\" or\n        r._field == \"last_fault_cleared_at\" or\n        r._field == \"last_fault_report\" or\n        r._field == \"last_fault_level\" or\n        r._field == \"occurrence_count\" or\n        r._field == \"last_fault_chatter_count\"\n    )\n    |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n    |> sort(columns: [\"_time\"], desc: true)\n    |> unique(column: \"last_fault_detected_at\")\n    |> filter(fn: (r) => exists r.last_fault_report and string(v: r.last_fault_report) != \"\")\n\nsnapshotEvents = (tables=<-, transition) =>\n    tables\n        |> filter(fn: (r) =>\n            r.event_seconds >= float(v: int(v: historyStart)) / 1000000000.0 or\n            (transition == \"raised\" and (\n                (exists r.fault_count and int(v: r.fault_count) > 0) or\n                (exists r.last_fault_cleared_at and float(v: r.last_fault_cleared_at) >= float(v: int(v: historyStart)) / 1000000000.0)\n            ))\n        )\n        |> map(fn: (r) => ({\n            observed_at: r._time,\n            hw_id: r.hw_id,\n            path: r.path,\n            name: r.name,\n            transition: transition,\n            fault_report: string(v: r.last_fault_report),\n            level: if exists r.last_fault_level then int(v: r.last_fault_level) else debug.null(type: \"int\"),\n            occurrence_count: if exists r.occurrence_count then int(v: r.occurrence_count) else debug.null(type: \"int\"),\n            chatter_count:\n                if exists r.last_fault_chatter_count then int(v: r.last_fault_chatter_count)\n                else debug.null(type: \"int\"),\n            time: time(v: int(v: r.event_seconds * 1000000000.0))\n        }))\n        |> filter(fn: (r) => r.time < v.timeRangeStop)\n\nraised = snapshots\n    |> filter(fn: (r) => exists r.last_fault_detected_at and float(v: r.last_fault_detected_at) > 0.0)\n    |> map(fn: (r) => ({r with event_seconds: float(v: r.last_fault_detected_at)}))\n    |> snapshotEvents(transition: \"raised\")\n\ncleared = snapshots\n    |> filter(fn: (r) => exists r.last_fault_cleared_at and float(v: r.last_fault_cleared_at) > 0.0)\n    |> map(fn: (r) => ({r with event_seconds: float(v: r.last_fault_cleared_at)}))\n    |> snapshotEvents(transition: \"cleared\")\n\nunion(tables: [raised, cleared])\n    |> group(columns: [\"hw_id\", \"path\", \"time\", \"transition\", \"fault_report\"])\n    |> sort(columns: [\"observed_at\"], desc: true)\n    |> first(column: \"observed_at\")\n    |> group()\n    |> keep(columns: [\"name\", \"time\", \"fault_report\", \"transition\", \"level\", \"occurrence_count\", \"chatter_count\"])\n    |> sort(columns: [\"time\"], desc: true)\n    |> limit(n: 50)\n    |> map(fn: (r) => ({\n        r with\n        transition:\n            if r.transition == \"cleared\" then \"cleared\"\n            else if r.time < historyStart then (if exists r.level then \"prior_\" + string(v: r.level) else \"prior\")\n            else if exists r.level then \"raised_\" + string(v: r.level)\n            else \"raised\"\n    }))"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {},
+            "transformations": [
+              {
+                "group": "organize",
+                "kind": "Transformation",
+                "spec": {
+                  "options": {
+                    "excludeByName": {},
+                    "includeByName": {},
+                    "indexByName": {
+                      "chatter_count": 6,
+                      "fault_report": 2,
+                      "level": 4,
+                      "name": 0,
+                      "occurrence_count": 5,
+                      "time": 1,
+                      "transition": 3
+                    },
+                    "renameByName": {}
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "description": "Already active marks faults that began before the history window and were active during it. Time shows the original detection or clear time. The table shows the latest 50 entries.",
+        "id": 12,
+        "links": [],
+        "title": "Fault history",
+        "vizConfig": {
+          "group": "table",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "thresholds"
+                },
+                "custom": {
+                  "align": "auto",
+                  "cellOptions": {
+                    "type": "auto"
+                  },
+                  "filterable": true,
+                  "footer": {
+                    "reducers": []
+                  },
+                  "inspect": false
+                },
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "#EAB839",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 2
+                    },
+                    {
+                      "color": "#6ED0E0",
+                      "value": 3
+                    }
+                  ]
+                }
+              },
+              "overrides": [
+                {
+                  "matcher": {
+                    "id": "byName",
+                    "options": "transition",
+                    "scope": "series"
+                  },
+                  "properties": [
+                    {
+                      "id": "custom.cellOptions",
+                      "value": {
+                        "applyToRow": true,
+                        "type": "color-background"
+                      }
+                    },
+                    {
+                      "id": "mappings",
+                      "value": [
+                        {
+                          "options": {
+                            "cleared": {
+                              "color": "#808080",
+                              "index": 0,
+                              "text": "cleared"
+                            },
+                            "prior": {
+                              "color": "#808080",
+                              "index": 6,
+                              "text": "Already active"
+                            },
+                            "prior_0": {
+                              "color": "green",
+                              "index": 7,
+                              "text": "Already active"
+                            },
+                            "prior_1": {
+                              "color": "#EAB839",
+                              "index": 8,
+                              "text": "Already active"
+                            },
+                            "prior_2": {
+                              "color": "red",
+                              "index": 9,
+                              "text": "Already active"
+                            },
+                            "prior_3": {
+                              "color": "#6ED0E0",
+                              "index": 10,
+                              "text": "Already active"
+                            },
+                            "raised": {
+                              "color": "#808080",
+                              "index": 1,
+                              "text": "raised"
+                            },
+                            "raised_0": {
+                              "color": "green",
+                              "index": 2,
+                              "text": "raised"
+                            },
+                            "raised_1": {
+                              "color": "#EAB839",
+                              "index": 3,
+                              "text": "raised"
+                            },
+                            "raised_2": {
+                              "color": "red",
+                              "index": 4,
+                              "text": "raised"
+                            },
+                            "raised_3": {
+                              "color": "#6ED0E0",
+                              "index": 5,
+                              "text": "raised"
+                            }
+                          },
+                          "type": "value"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "options": {
+              "cellHeight": "sm",
+              "showHeader": true
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
+    },
+    "panel-2": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"joint_status\" and\n    r._field == \"temperature_motor\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n\n"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {},
+            "transformations": [
+              {
+                "group": "sortBy",
+                "kind": "Transformation",
+                "spec": {
+                  "options": {
+                    "fields": {},
+                    "sort": [
+                      {
+                        "desc": true,
+                        "field": "_value"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "description": "",
+        "id": 2,
+        "links": [],
+        "title": "Motor temperature (${Reduction} over period)",
+        "vizConfig": {
+          "group": "bargauge",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "continuous-GrYlRd"
+                },
+                "displayName": "${__field.labels.name}",
+                "fieldMinMax": false,
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "red",
+                      "value": 80
+                    }
+                  ]
+                },
+                "unit": "celsius"
+              },
+              "overrides": []
+            },
+            "options": {
+              "displayMode": "lcd",
+              "legend": {
+                "calcs": [],
+                "displayMode": "list",
+                "overflow": "ellipsis",
+                "placement": "bottom",
+                "showLegend": false
+              },
+              "maxVizHeight": 300,
+              "minVizHeight": 16,
+              "minVizWidth": 8,
+              "namePlacement": "auto",
+              "orientation": "horizontal",
+              "reduceOptions": {
+                "calcs": [
+                  "max"
+                ],
+                "fields": "",
+                "values": true
+              },
+              "showUnfilled": true,
+              "sizing": "auto",
+              "valueMode": "color"
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
+    },
+    "panel-3": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"joint_status\" and\n    r._field == \"temperature_board\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n\n"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {},
+            "transformations": [
+              {
+                "group": "sortBy",
+                "kind": "Transformation",
+                "spec": {
+                  "options": {
+                    "fields": {},
+                    "sort": [
+                      {
+                        "desc": true,
+                        "field": "_value"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "description": "",
+        "id": 3,
+        "links": [],
+        "title": "Driver temperature (${Reduction} over period)",
+        "vizConfig": {
+          "group": "bargauge",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "continuous-GrYlRd"
+                },
+                "displayName": "${__field.labels.name}",
+                "fieldMinMax": false,
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "red",
+                      "value": 80
+                    }
+                  ]
+                },
+                "unit": "celsius"
+              },
+              "overrides": []
+            },
+            "options": {
+              "displayMode": "lcd",
+              "legend": {
+                "calcs": [],
+                "displayMode": "list",
+                "overflow": "ellipsis",
+                "placement": "bottom",
+                "showLegend": false
+              },
+              "maxVizHeight": 300,
+              "minVizHeight": 16,
+              "minVizWidth": 8,
+              "namePlacement": "auto",
+              "orientation": "horizontal",
+              "reduceOptions": {
+                "calcs": [
+                  "max"
+                ],
+                "fields": "",
+                "values": true
+              },
+              "showUnfilled": true,
+              "sizing": "auto",
+              "valueMode": "color"
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
+    },
+    "panel-4": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"cpu\" and\n    r._field == \"usage.percent\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n\n"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {},
+            "transformations": []
+          }
+        },
+        "description": "",
+        "id": 4,
+        "links": [],
+        "title": "CPU Usage (${Reduction} over period)",
+        "vizConfig": {
+          "group": "gauge",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "thresholds"
+                },
+                "displayName": "${__field.labels.name}",
+                "fieldMinMax": false,
+                "thresholds": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "#EAB839",
+                      "value": 60
+                    },
+                    {
+                      "color": "red",
+                      "value": 80
+                    }
+                  ]
+                },
+                "unit": "percent"
+              },
+              "overrides": []
+            },
+            "options": {
+              "barShape": "flat",
+              "barWidthFactor": 0.54,
+              "effects": {
+                "barGlow": false,
+                "centerGlow": false,
+                "gradient": false
+              },
+              "endpointMarker": "point",
+              "minVizHeight": 75,
+              "minVizWidth": 75,
+              "orientation": "auto",
+              "reduceOptions": {
+                "calcs": [
+                  "max"
+                ],
+                "fields": "",
+                "values": true
+              },
+              "segmentCount": 1,
+              "segmentSpacing": 0.3,
+              "shape": "gauge",
+              "showThresholdLabels": false,
+              "showThresholdMarkers": true,
+              "sizing": "auto",
+              "sparkline": true,
+              "textMode": "auto"
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
+    },
+    "panel-5": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"memory\" and\n    r._field == \"ram.percent\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n\n"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {},
+            "transformations": [
+              {
+                "group": "sortBy",
+                "kind": "Transformation",
+                "spec": {
+                  "disabled": true,
+                  "options": {
+                    "fields": {},
+                    "sort": [
+                      {
+                        "desc": true,
+                        "field": "_value"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "description": "",
+        "id": 5,
+        "links": [],
+        "title": "RAM Usage (${Reduction} over period)",
+        "vizConfig": {
+          "group": "gauge",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "thresholds"
+                },
+                "displayName": "${__field.labels.name}",
+                "fieldMinMax": false,
+                "thresholds": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "#EAB839",
+                      "value": 60
+                    },
+                    {
+                      "color": "red",
+                      "value": 80
+                    }
+                  ]
+                },
+                "unit": "percent"
+              },
+              "overrides": []
+            },
+            "options": {
+              "barShape": "flat",
+              "barWidthFactor": 0.54,
+              "effects": {
+                "barGlow": false,
+                "centerGlow": false,
+                "gradient": false
+              },
+              "endpointMarker": "point",
+              "minVizHeight": 75,
+              "minVizWidth": 75,
+              "orientation": "auto",
+              "reduceOptions": {
+                "calcs": [
+                  "max"
+                ],
+                "fields": "",
+                "values": true
+              },
+              "segmentCount": 1,
+              "segmentSpacing": 0.3,
+              "shape": "gauge",
+              "showThresholdLabels": false,
+              "showThresholdMarkers": true,
+              "sizing": "auto",
+              "sparkline": true,
+              "textMode": "auto"
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
+    },
+    "panel-6": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n    (r._measurement == \"vbatt\" or r._measurement == \"iload\") and\n    r._field == \"min\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"_measurement\"])\n  |> aggregateWindow(every: 1s, fn: min, createEmpty: false)\n  |> group()\n  |> pivot(\n    rowKey: [\"_time\"],\n    columnKey: [\"_measurement\"],\n    valueColumn: \"_value\"\n  )\n  |> filter(fn: (r) => exists r.vbatt and exists r.iload)\n  |> map(fn: (r) => ({\n    _time: r._time,\n    _value: r.vbatt * r.iload,\n    _measurement: \"power\"\n  }))\n  |> group(columns: [\"_measurement\"])\n  |> ${Reduction:raw}()\n  |> group()\n"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {},
+            "transformations": []
+          }
+        },
+        "description": "",
+        "id": 6,
+        "links": [],
+        "title": "Power",
+        "vizConfig": {
+          "group": "gauge",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "thresholds"
+                },
+                "displayName": "${__field.labels._measurement}",
+                "fieldMinMax": false,
+                "max": 1000,
+                "min": 0,
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "red",
+                      "value": 2000
+                    }
+                  ]
+                },
+                "unit": "watt"
+              },
+              "overrides": []
+            },
+            "options": {
+              "barShape": "rounded",
+              "barWidthFactor": 0.54,
+              "effects": {
+                "barGlow": false,
+                "centerGlow": false,
+                "gradient": true
+              },
+              "endpointMarker": "point",
+              "minVizHeight": 75,
+              "minVizWidth": 75,
+              "orientation": "auto",
+              "reduceOptions": {
+                "calcs": [
+                  "max"
+                ],
+                "fields": "",
+                "values": true
+              },
+              "segmentCount": 1,
+              "segmentSpacing": 0.3,
+              "shape": "gauge",
+              "showThresholdLabels": false,
+              "showThresholdMarkers": true,
+              "sizing": "auto",
+              "sparkline": true,
+              "textMode": "auto"
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
+    },
+    "panel-7": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n    (r._measurement == \"vbatt\" or r._measurement == \"vload\") and\n    r._field == \"min\"\n  )\n  |> keep(columns: [\"_time\", \"_value\", \"_measurement\"])\n  |> aggregateWindow(every: 1s, fn: min, createEmpty: false)\n  |> ${Reduction:raw}()\n  |> group()\n"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {},
+            "transformations": []
+          }
+        },
+        "description": "",
+        "id": 7,
+        "links": [],
+        "title": "Voltage",
+        "vizConfig": {
+          "group": "gauge",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "thresholds"
+                },
+                "displayName": "${__field.labels._measurement}",
+                "fieldMinMax": false,
+                "max": 55,
+                "min": 48,
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": 0
+                    },
+                    {
+                      "color": "orange",
+                      "value": 50
+                    },
+                    {
+                      "color": "green",
+                      "value": 52
+                    }
+                  ]
+                },
+                "unit": "volt"
+              },
+              "overrides": []
+            },
+            "options": {
+              "barShape": "rounded",
+              "barWidthFactor": 0.54,
+              "effects": {
+                "barGlow": false,
+                "centerGlow": false,
+                "gradient": true
+              },
+              "endpointMarker": "point",
+              "minVizHeight": 75,
+              "minVizWidth": 75,
+              "orientation": "auto",
+              "reduceOptions": {
+                "calcs": [
+                  "max"
+                ],
+                "fields": "",
+                "values": true
+              },
+              "segmentCount": 1,
+              "segmentSpacing": 0.3,
+              "shape": "gauge",
+              "showThresholdLabels": false,
+              "showThresholdMarkers": true,
+              "sizing": "auto",
+              "sparkline": true,
+              "textMode": "auto"
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
+    },
+    "panel-8": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    (r._measurement == \"temperature\" or r._measurement == \"tegrastats\") and\n    (r._field == \"cpu_temperature.max_c\" or r._field == \"temperature.cpu.c\")\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {},
+            "transformations": []
+          }
+        },
+        "description": "",
+        "id": 8,
+        "links": [],
+        "title": "CPU Temperature (${Reduction} over period)",
+        "vizConfig": {
+          "group": "gauge",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "thresholds"
+                },
+                "displayName": "${__field.labels.name}",
+                "fieldMinMax": false,
+                "max": 100,
+                "min": 40,
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "#EAB839",
+                      "value": 70
+                    },
+                    {
+                      "color": "red",
+                      "value": 80
+                    }
+                  ]
+                },
+                "unit": "celsius"
+              },
+              "overrides": []
+            },
+            "options": {
+              "barShape": "flat",
+              "barWidthFactor": 0.54,
+              "effects": {
+                "barGlow": false,
+                "centerGlow": false,
+                "gradient": false
+              },
+              "endpointMarker": "point",
+              "minVizHeight": 75,
+              "minVizWidth": 75,
+              "orientation": "auto",
+              "reduceOptions": {
+                "calcs": [
+                  "max"
+                ],
+                "fields": "",
+                "values": true
+              },
+              "segmentCount": 1,
+              "segmentSpacing": 0.3,
+              "shape": "gauge",
+              "showThresholdLabels": false,
+              "showThresholdMarkers": true,
+              "sizing": "auto",
+              "sparkline": true,
+              "textMode": "auto"
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
+    },
+    "panel-9": {
+      "kind": "Panel",
+      "spec": {
+        "data": {
+          "kind": "QueryGroup",
+          "spec": {
+            "queries": [
+              {
+                "kind": "PanelQuery",
+                "spec": {
+                  "hidden": false,
+                  "query": {
+                    "datasource": {
+                      "name": "afu9xn6p4581sc"
+                    },
+                    "group": "influxdb",
+                    "kind": "DataQuery",
+                    "spec": {
+                      "query": "import \"date\"\n\nminStart = date.sub(d: 5m, from: v.timeRangeStop)\n\nqueryStart =\n  if v.timeRangeStart > minStart then\n    minStart\n  else\n    v.timeRangeStart\n\nfrom(bucket: \"diagnostics\")\n  |> range(start: queryStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"joint_status\" and\n    r._field == \"temperature_motor\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> aggregateWindow(\n    every: 2m,\n    fn: mean,\n    createEmpty: false\n  )\n  |> derivative(unit: 1m, nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> last()\n  |> group()\n\n"
+                    },
+                    "version": "v0"
+                  },
+                  "refId": "A"
+                }
+              }
+            ],
+            "queryOptions": {},
+            "transformations": [
+              {
+                "group": "sortBy",
+                "kind": "Transformation",
+                "spec": {
+                  "options": {
+                    "fields": {},
+                    "sort": [
+                      {
+                        "desc": true,
+                        "field": "_value"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "description": "",
+        "id": 9,
+        "links": [],
+        "title": "Motor temperature rise (last over period)",
+        "vizConfig": {
+          "group": "bargauge",
+          "kind": "VizConfig",
+          "spec": {
+            "fieldConfig": {
+              "defaults": {
+                "color": {
+                  "mode": "thresholds"
+                },
+                "displayName": "${__field.labels.name}",
+                "fieldMinMax": false,
+                "thresholds": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": 0
+                    },
+                    {
+                      "color": "#EAB839",
+                      "value": 0.2
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.5
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                },
+                "unit": "°C/min"
+              },
+              "overrides": []
+            },
+            "options": {
+              "displayMode": "lcd",
+              "legend": {
+                "calcs": [],
+                "displayMode": "list",
+                "overflow": "ellipsis",
+                "placement": "bottom",
+                "showLegend": false
+              },
+              "maxVizHeight": 300,
+              "minVizHeight": 16,
+              "minVizWidth": 8,
+              "namePlacement": "left",
+              "orientation": "horizontal",
+              "reduceOptions": {
+                "calcs": [
+                  "max"
+                ],
+                "fields": "",
+                "limit": 4,
+                "values": true
+              },
+              "showUnfilled": true,
+              "sizing": "auto",
+              "valueMode": "color"
+            }
+          },
+          "version": "13.1.2"
+        }
+      }
     }
   },
-  "spec": {
-    "annotations": [
-      {
-        "kind": "AnnotationQuery",
-        "spec": {
-          "query": {
-            "kind": "DataQuery",
-            "group": "grafana",
-            "version": "v0",
-            "datasource": {
-              "name": "-- Grafana --"
+  "layout": {
+    "kind": "GridLayout",
+    "spec": {
+      "items": [
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-1"
             },
-            "spec": {}
-          },
-          "enable": true,
-          "hide": true,
-          "iconColor": "rgba(0, 211, 255, 1)",
-          "name": "Annotations & Alerts",
-          "builtIn": true
-        }
-      }
-    ],
-    "cursorSync": "Off",
-    "editable": true,
-    "elements": {
-      "panel-1": {
-        "kind": "Panel",
-        "spec": {
-          "id": 1,
-          "title": "Torque (${Reduction} over period)",
-          "description": "",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "influxdb",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "afu9xn6p4581sc"
-                      },
-                      "spec": {
-                        "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"joint_torque\" and\n    r._field == \"abs_max\"\n  )\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [
-                {
-                  "kind": "Transformation",
-                  "group": "sortBy",
-                  "spec": {
-                    "options": {
-                      "fields": {},
-                      "sort": [
-                        {
-                          "desc": true,
-                          "field": "_value"
-                        }
-                      ]
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "bargauge",
-            "version": "13.1.2",
-            "spec": {
-              "options": {
-                "displayMode": "lcd",
-                "legend": {
-                  "calcs": [],
-                  "displayMode": "list",
-                  "overflow": "ellipsis",
-                  "placement": "bottom",
-                  "showLegend": false
-                },
-                "maxVizHeight": 300,
-                "minVizHeight": 16,
-                "minVizWidth": 8,
-                "namePlacement": "auto",
-                "orientation": "horizontal",
-                "reduceOptions": {
-                  "calcs": [
-                    "max"
-                  ],
-                  "fields": "",
-                  "values": true
-                },
-                "showUnfilled": true,
-                "sizing": "auto",
-                "valueMode": "color"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "displayName": "${__field.labels.name}",
-                  "unit": "forceNm",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 80,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "continuous-GrYlRd"
-                  },
-                  "fieldMinMax": false
-                },
-                "overrides": []
-              }
-            }
+            "height": 10,
+            "width": 8,
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-2"
+            },
+            "height": 9,
+            "width": 8,
+            "x": 8,
+            "y": 0
+          }
+        },
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-3"
+            },
+            "height": 10,
+            "width": 8,
+            "x": 16,
+            "y": 0
+          }
+        },
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-9"
+            },
+            "height": 4,
+            "width": 8,
+            "x": 8,
+            "y": 9
+          }
+        },
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-6"
+            },
+            "height": 5,
+            "width": 3,
+            "x": 0,
+            "y": 10
+          }
+        },
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-7"
+            },
+            "height": 5,
+            "width": 5,
+            "x": 3,
+            "y": 10
+          }
+        },
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-8"
+            },
+            "height": 4,
+            "width": 8,
+            "x": 16,
+            "y": 10
+          }
+        },
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-5"
+            },
+            "height": 5,
+            "width": 8,
+            "x": 8,
+            "y": 13
+          }
+        },
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-4"
+            },
+            "height": 4,
+            "width": 8,
+            "x": 16,
+            "y": 14
+          }
+        },
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-10"
+            },
+            "height": 9,
+            "width": 24,
+            "x": 0,
+            "y": 18
+          }
+        },
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-11"
+            },
+            "height": 9,
+            "width": 12,
+            "x": 0,
+            "y": 27
+          }
+        },
+        {
+          "kind": "GridLayoutItem",
+          "spec": {
+            "element": {
+              "kind": "ElementReference",
+              "name": "panel-12"
+            },
+            "height": 9,
+            "width": 12,
+            "x": 12,
+            "y": 27
           }
         }
-      },
-      "panel-2": {
-        "kind": "Panel",
-        "spec": {
-          "id": 2,
-          "title": "Motor temperature (${Reduction} over period)",
-          "description": "",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "influxdb",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "afu9xn6p4581sc"
-                      },
-                      "spec": {
-                        "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"joint_status\" and\n    r._field == \"temperature_motor\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n\n"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [
-                {
-                  "kind": "Transformation",
-                  "group": "sortBy",
-                  "spec": {
-                    "options": {
-                      "fields": {},
-                      "sort": [
-                        {
-                          "desc": true,
-                          "field": "_value"
-                        }
-                      ]
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "bargauge",
-            "version": "13.1.2",
-            "spec": {
-              "options": {
-                "displayMode": "lcd",
-                "legend": {
-                  "calcs": [],
-                  "displayMode": "list",
-                  "overflow": "ellipsis",
-                  "placement": "bottom",
-                  "showLegend": false
-                },
-                "maxVizHeight": 300,
-                "minVizHeight": 16,
-                "minVizWidth": 8,
-                "namePlacement": "auto",
-                "orientation": "horizontal",
-                "reduceOptions": {
-                  "calcs": [
-                    "max"
-                  ],
-                  "fields": "",
-                  "values": true
-                },
-                "showUnfilled": true,
-                "sizing": "auto",
-                "valueMode": "color"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "displayName": "${__field.labels.name}",
-                  "unit": "celsius",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 80,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "continuous-GrYlRd"
-                  },
-                  "fieldMinMax": false
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-3": {
-        "kind": "Panel",
-        "spec": {
-          "id": 3,
-          "title": "Driver temperature (${Reduction} over period)",
-          "description": "",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "influxdb",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "afu9xn6p4581sc"
-                      },
-                      "spec": {
-                        "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"joint_status\" and\n    r._field == \"temperature_board\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n\n"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [
-                {
-                  "kind": "Transformation",
-                  "group": "sortBy",
-                  "spec": {
-                    "options": {
-                      "fields": {},
-                      "sort": [
-                        {
-                          "desc": true,
-                          "field": "_value"
-                        }
-                      ]
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "bargauge",
-            "version": "13.1.2",
-            "spec": {
-              "options": {
-                "displayMode": "lcd",
-                "legend": {
-                  "calcs": [],
-                  "displayMode": "list",
-                  "overflow": "ellipsis",
-                  "placement": "bottom",
-                  "showLegend": false
-                },
-                "maxVizHeight": 300,
-                "minVizHeight": 16,
-                "minVizWidth": 8,
-                "namePlacement": "auto",
-                "orientation": "horizontal",
-                "reduceOptions": {
-                  "calcs": [
-                    "max"
-                  ],
-                  "fields": "",
-                  "values": true
-                },
-                "showUnfilled": true,
-                "sizing": "auto",
-                "valueMode": "color"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "displayName": "${__field.labels.name}",
-                  "unit": "celsius",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 80,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "continuous-GrYlRd"
-                  },
-                  "fieldMinMax": false
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-4": {
-        "kind": "Panel",
-        "spec": {
-          "id": 4,
-          "title": "CPU Usage (${Reduction} over period)",
-          "description": "",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "influxdb",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "afu9xn6p4581sc"
-                      },
-                      "spec": {
-                        "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"cpu\" and\n    r._field == \"usage.percent\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n\n"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "gauge",
-            "version": "13.1.2",
-            "spec": {
-              "options": {
-                "barShape": "flat",
-                "barWidthFactor": 0.54,
-                "effects": {
-                  "barGlow": false,
-                  "centerGlow": false,
-                  "gradient": false
-                },
-                "endpointMarker": "point",
-                "minVizHeight": 75,
-                "minVizWidth": 75,
-                "orientation": "auto",
-                "reduceOptions": {
-                  "calcs": [
-                    "max"
-                  ],
-                  "fields": "",
-                  "values": true
-                },
-                "segmentCount": 1,
-                "segmentSpacing": 0.3,
-                "shape": "gauge",
-                "showThresholdLabels": false,
-                "showThresholdMarkers": true,
-                "sizing": "auto",
-                "sparkline": true,
-                "textMode": "auto"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "displayName": "${__field.labels.name}",
-                  "unit": "percent",
-                  "thresholds": {
-                    "mode": "percentage",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 60,
-                        "color": "#EAB839"
-                      },
-                      {
-                        "value": 80,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "fieldMinMax": false
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-5": {
-        "kind": "Panel",
-        "spec": {
-          "id": 5,
-          "title": "RAM Usage (${Reduction} over period)",
-          "description": "",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "influxdb",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "afu9xn6p4581sc"
-                      },
-                      "spec": {
-                        "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"memory\" and\n    r._field == \"ram.percent\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n\n"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [
-                {
-                  "kind": "Transformation",
-                  "group": "sortBy",
-                  "spec": {
-                    "disabled": true,
-                    "options": {
-                      "fields": {},
-                      "sort": [
-                        {
-                          "desc": true,
-                          "field": "_value"
-                        }
-                      ]
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "gauge",
-            "version": "13.1.2",
-            "spec": {
-              "options": {
-                "barShape": "flat",
-                "barWidthFactor": 0.54,
-                "effects": {
-                  "barGlow": false,
-                  "centerGlow": false,
-                  "gradient": false
-                },
-                "endpointMarker": "point",
-                "minVizHeight": 75,
-                "minVizWidth": 75,
-                "orientation": "auto",
-                "reduceOptions": {
-                  "calcs": [
-                    "max"
-                  ],
-                  "fields": "",
-                  "values": true
-                },
-                "segmentCount": 1,
-                "segmentSpacing": 0.3,
-                "shape": "gauge",
-                "showThresholdLabels": false,
-                "showThresholdMarkers": true,
-                "sizing": "auto",
-                "sparkline": true,
-                "textMode": "auto"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "displayName": "${__field.labels.name}",
-                  "unit": "percent",
-                  "thresholds": {
-                    "mode": "percentage",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 60,
-                        "color": "#EAB839"
-                      },
-                      {
-                        "value": 80,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "fieldMinMax": false
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-6": {
-        "kind": "Panel",
-        "spec": {
-          "id": 6,
-          "title": "Power",
-          "description": "",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "influxdb",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "afu9xn6p4581sc"
-                      },
-                      "spec": {
-                        "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n    (r._measurement == \"vbatt\" or r._measurement == \"iload\") and\n    r._field == \"min\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"_measurement\"])\n  |> aggregateWindow(every: 1s, fn: min, createEmpty: false)\n  |> group()\n  |> pivot(\n    rowKey: [\"_time\"],\n    columnKey: [\"_measurement\"],\n    valueColumn: \"_value\"\n  )\n  |> filter(fn: (r) => exists r.vbatt and exists r.iload)\n  |> map(fn: (r) => ({\n    _time: r._time,\n    _value: r.vbatt * r.iload,\n    _measurement: \"power\"\n  }))\n  |> group(columns: [\"_measurement\"])\n  |> ${Reduction:raw}()\n  |> group()\n"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "gauge",
-            "version": "13.1.2",
-            "spec": {
-              "options": {
-                "barShape": "rounded",
-                "barWidthFactor": 0.54,
-                "effects": {
-                  "barGlow": false,
-                  "centerGlow": false,
-                  "gradient": true
-                },
-                "endpointMarker": "point",
-                "minVizHeight": 75,
-                "minVizWidth": 75,
-                "orientation": "auto",
-                "reduceOptions": {
-                  "calcs": [
-                    "max"
-                  ],
-                  "fields": "",
-                  "values": true
-                },
-                "segmentCount": 1,
-                "segmentSpacing": 0.3,
-                "shape": "gauge",
-                "showThresholdLabels": false,
-                "showThresholdMarkers": true,
-                "sizing": "auto",
-                "sparkline": true,
-                "textMode": "auto"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "displayName": "${__field.labels._measurement}",
-                  "unit": "watt",
-                  "min": 0,
-                  "max": 1000,
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 2000,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "fieldMinMax": false
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-7": {
-        "kind": "Panel",
-        "spec": {
-          "id": 7,
-          "title": "Voltage",
-          "description": "",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "influxdb",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "afu9xn6p4581sc"
-                      },
-                      "spec": {
-                        "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) =>\n    (r._measurement == \"vbatt\" or r._measurement == \"vload\") and\n    r._field == \"min\"\n  )\n  |> keep(columns: [\"_time\", \"_value\", \"_measurement\"])\n  |> aggregateWindow(every: 1s, fn: min, createEmpty: false)\n  |> ${Reduction:raw}()\n  |> group()\n"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "gauge",
-            "version": "13.1.2",
-            "spec": {
-              "options": {
-                "barShape": "rounded",
-                "barWidthFactor": 0.54,
-                "effects": {
-                  "barGlow": false,
-                  "centerGlow": false,
-                  "gradient": true
-                },
-                "endpointMarker": "point",
-                "minVizHeight": 75,
-                "minVizWidth": 75,
-                "orientation": "auto",
-                "reduceOptions": {
-                  "calcs": [
-                    "max"
-                  ],
-                  "fields": "",
-                  "values": true
-                },
-                "segmentCount": 1,
-                "segmentSpacing": 0.3,
-                "shape": "gauge",
-                "showThresholdLabels": false,
-                "showThresholdMarkers": true,
-                "sizing": "auto",
-                "sparkline": true,
-                "textMode": "auto"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "displayName": "${__field.labels._measurement}",
-                  "unit": "volt",
-                  "min": 48,
-                  "max": 55,
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "red"
-                      },
-                      {
-                        "value": 50,
-                        "color": "orange"
-                      },
-                      {
-                        "value": 52,
-                        "color": "green"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "fieldMinMax": false
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-8": {
-        "kind": "Panel",
-        "spec": {
-          "id": 8,
-          "title": "CPU Temperature (${Reduction} over period)",
-          "description": "",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "influxdb",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "afu9xn6p4581sc"
-                      },
-                      "spec": {
-                        "query": "from(bucket: \"diagnostics\")\n  |> range(start: v.timeRangeStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    (r._measurement == \"temperature\" or r._measurement == \"tegrastats\") and\n    (r._field == \"cpu_temperature.max_c\" or r._field == \"temperature.cpu.c\")\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> ${Reduction:raw}()\n  |> group()\n"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "gauge",
-            "version": "13.1.2",
-            "spec": {
-              "options": {
-                "barShape": "flat",
-                "barWidthFactor": 0.54,
-                "effects": {
-                  "barGlow": false,
-                  "centerGlow": false,
-                  "gradient": false
-                },
-                "endpointMarker": "point",
-                "minVizHeight": 75,
-                "minVizWidth": 75,
-                "orientation": "auto",
-                "reduceOptions": {
-                  "calcs": [
-                    "max"
-                  ],
-                  "fields": "",
-                  "values": true
-                },
-                "segmentCount": 1,
-                "segmentSpacing": 0.3,
-                "shape": "gauge",
-                "showThresholdLabels": false,
-                "showThresholdMarkers": true,
-                "sizing": "auto",
-                "sparkline": true,
-                "textMode": "auto"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "displayName": "${__field.labels.name}",
-                  "unit": "celsius",
-                  "min": 40,
-                  "max": 100,
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 70,
-                        "color": "#EAB839"
-                      },
-                      {
-                        "value": 80,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "fieldMinMax": false
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      },
-      "panel-9": {
-        "kind": "Panel",
-        "spec": {
-          "id": 9,
-          "title": "Motor temperature rise (last over period)",
-          "description": "",
-          "links": [],
-          "data": {
-            "kind": "QueryGroup",
-            "spec": {
-              "queries": [
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "influxdb",
-                      "version": "v0",
-                      "datasource": {
-                        "name": "afu9xn6p4581sc"
-                      },
-                      "spec": {
-                        "query": "import \"date\"\n\nminStart = date.sub(d: 5m, from: v.timeRangeStop)\n\nqueryStart =\n  if v.timeRangeStart > minStart then\n    minStart\n  else\n    v.timeRangeStart\n\nfrom(bucket: \"diagnostics\")\n  |> range(start: queryStart, stop:v.timeRangeStop)\n  |> filter(fn: (r) =>\n    r._measurement == \"joint_status\" and\n    r._field == \"temperature_motor\"\n  )\n  |> filter(fn: (r) => r._value != 0.0)\n  |> aggregateWindow(\n    every: 2m,\n    fn: mean,\n    createEmpty: false\n  )\n  |> derivative(unit: 1m, nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\", \"name\"])\n  |> group(columns: [\"name\"])\n  |> last()\n  |> group()\n\n"
-                      }
-                    },
-                    "refId": "A",
-                    "hidden": false
-                  }
-                }
-              ],
-              "transformations": [
-                {
-                  "kind": "Transformation",
-                  "group": "sortBy",
-                  "spec": {
-                    "options": {
-                      "fields": {},
-                      "sort": [
-                        {
-                          "desc": true,
-                          "field": "_value"
-                        }
-                      ]
-                    }
-                  }
-                }
-              ],
-              "queryOptions": {}
-            }
-          },
-          "vizConfig": {
-            "kind": "VizConfig",
-            "group": "bargauge",
-            "version": "13.1.2",
-            "spec": {
-              "options": {
-                "displayMode": "lcd",
-                "legend": {
-                  "calcs": [],
-                  "displayMode": "list",
-                  "overflow": "ellipsis",
-                  "placement": "bottom",
-                  "showLegend": false
-                },
-                "maxVizHeight": 300,
-                "minVizHeight": 16,
-                "minVizWidth": 8,
-                "namePlacement": "left",
-                "orientation": "horizontal",
-                "reduceOptions": {
-                  "calcs": [
-                    "max"
-                  ],
-                  "fields": "",
-                  "limit": 4,
-                  "values": true
-                },
-                "showUnfilled": true,
-                "sizing": "auto",
-                "valueMode": "color"
-              },
-              "fieldConfig": {
-                "defaults": {
-                  "displayName": "${__field.labels.name}",
-                  "unit": "°C/min",
-                  "thresholds": {
-                    "mode": "absolute",
-                    "steps": [
-                      {
-                        "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 0.2,
-                        "color": "#EAB839"
-                      },
-                      {
-                        "value": 0.5,
-                        "color": "orange"
-                      },
-                      {
-                        "value": 1,
-                        "color": "red"
-                      }
-                    ]
-                  },
-                  "color": {
-                    "mode": "thresholds"
-                  },
-                  "fieldMinMax": false
-                },
-                "overrides": []
-              }
-            }
-          }
-        }
-      }
-    },
+      ]
+    }
+  },
+  "links": [],
+  "liveNow": false,
+  "preferences": {
     "layout": {
       "kind": "GridLayout",
       "spec": {
-        "items": [
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 0,
-              "width": 8,
-              "height": 10,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-1"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 8,
-              "y": 0,
-              "width": 8,
-              "height": 7,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-2"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 16,
-              "y": 0,
-              "width": 8,
-              "height": 10,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-3"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 8,
-              "y": 7,
-              "width": 8,
-              "height": 3,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-9"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 0,
-              "y": 10,
-              "width": 3,
-              "height": 5,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-6"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 3,
-              "y": 10,
-              "width": 5,
-              "height": 5,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-7"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 8,
-              "y": 10,
-              "width": 8,
-              "height": 4,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-5"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 16,
-              "y": 10,
-              "width": 8,
-              "height": 4,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-8"
-              }
-            }
-          },
-          {
-            "kind": "GridLayoutItem",
-            "spec": {
-              "x": 8,
-              "y": 14,
-              "width": 8,
-              "height": 4,
-              "element": {
-                "kind": "ElementReference",
-                "name": "panel-4"
-              }
-            }
-          }
-        ]
-      }
-    },
-    "links": [],
-    "liveNow": false,
-    "preload": false,
-    "tags": [],
-    "timeSettings": {
-      "timezone": "browser",
-      "from": "now-3h",
-      "to": "now",
-      "autoRefresh": "",
-      "autoRefreshIntervals": [
-        "5s",
-        "10s",
-        "30s",
-        "1m",
-        "5m",
-        "15m",
-        "30m",
-        "1h",
-        "2h",
-        "1d"
-      ],
-      "hideTimepicker": false,
-      "fiscalYearStartMonth": 0
-    },
-    "title": "Health",
-    "variables": [
-      {
-        "kind": "CustomVariable",
-        "spec": {
-          "name": "Reduction",
-          "query": "[\n{\"text\": \"max\", \"value\": \"max\"}, \n{\"text\": \"last\", \"value\": \"last\"},\n{\"text\": \"mean\", \"value\": \"mean\"}\n]",
-          "current": {
-            "text": "max",
-            "value": "max"
-          },
-          "options": [],
-          "multi": false,
-          "includeAll": false,
-          "hide": "dontHide",
-          "skipUrlSync": false,
-          "allowCustomValue": false,
-          "valuesFormat": "json"
-        }
-      }
-    ],
-    "preferences": {
-      "layout": {
-        "kind": "GridLayout",
-        "spec": {
-          "items": []
-        }
+        "items": []
       }
     }
-  }
+  },
+  "preload": false,
+  "tags": [],
+  "timeSettings": {
+    "autoRefresh": "30s",
+    "autoRefreshIntervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h",
+      "2h",
+      "1d"
+    ],
+    "fiscalYearStartMonth": 0,
+    "from": "now-30s",
+    "hideTimepicker": false,
+    "timezone": "browser",
+    "to": "now"
+  },
+  "title": "Health",
+  "variables": [
+    {
+      "kind": "CustomVariable",
+      "spec": {
+        "allowCustomValue": false,
+        "current": {
+          "text": "last",
+          "value": "last"
+        },
+        "hide": "dontHide",
+        "includeAll": false,
+        "multi": false,
+        "name": "Reduction",
+        "options": [],
+        "query": "[\n{\"text\": \"max\", \"value\": \"max\"}, \n{\"text\": \"last\", \"value\": \"last\"},\n{\"text\": \"mean\", \"value\": \"mean\"}\n]",
+        "skipUrlSync": false,
+        "valuesFormat": "json"
+      }
+    },
+    {
+      "kind": "CustomVariable",
+      "spec": {
+        "allowCustomValue": false,
+        "current": {
+          "text": "rms",
+          "value": "rms"
+        },
+        "description": "Data sample field to show",
+        "hide": "dontHide",
+        "includeAll": false,
+        "multi": false,
+        "name": "Field",
+        "options": [],
+        "query": "[\n{\"text\": \"abs_max\", \"value\": \"abs_max\"}, \n{\"text\": \"rms\", \"value\": \"rms\"}, \n{\"text\": \"max\", \"value\": \"max\"}, \n{\"text\": \"min\", \"value\": \"min\"},\n{\"text\": \"mean\", \"value\": \"mean\"},\n{\"text\": \"std\", \"value\": \"std_dev\"}\n]",
+        "skipUrlSync": false,
+        "valuesFormat": "json"
+      }
+    },
+    {
+      "kind": "CustomVariable",
+      "spec": {
+        "allowCustomValue": false,
+        "current": {
+          "text": "3h",
+          "value": "3h"
+        },
+        "description": "Minimum lookback for the timeline, fault history and past faults in current state.",
+        "hide": "dontHide",
+        "includeAll": false,
+        "label": "Minimum fault history",
+        "multi": false,
+        "name": "MinimumFaultHistory",
+        "options": [],
+        "query": "[{\"text\":\"Dashboard range\",\"value\":\"0s\"},{\"text\":\"5m\",\"value\":\"5m\"},{\"text\":\"15m\",\"value\":\"15m\"},{\"text\":\"30m\",\"value\":\"30m\"},{\"text\":\"1h\",\"value\":\"1h\"},{\"text\":\"3h\",\"value\":\"3h\"},{\"text\":\"6h\",\"value\":\"6h\"},{\"text\":\"12h\",\"value\":\"12h\"},{\"text\":\"24h\",\"value\":\"24h\"}]",
+        "skipUrlSync": false,
+        "valuesFormat": "json"
+      }
+    },
+    {
+      "kind": "QueryVariable",
+      "spec": {
+        "allowCustomValue": false,
+        "current": {
+          "text": "3h",
+          "value": "3h"
+        },
+        "hide": "hideVariable",
+        "includeAll": false,
+        "multi": false,
+        "name": "FaultTimelineRange",
+        "options": [],
+        "query": {
+          "datasource": {
+            "name": "afu9xn6p4581sc"
+          },
+          "group": "influxdb",
+          "kind": "DataQuery",
+          "spec": {
+            "__legacyStringValue": "import \"array\"\n\ndashboardSeconds = (int(v: v.timeRangeStop) - int(v: v.timeRangeStart) + 999999999) / 1000000000\nminimum = \"${MinimumFaultHistory:raw}\"\nminimumSeconds = int(v: duration(v: minimum)) / 1000000000\n\narray.from(rows: [{_value: if minimumSeconds > dashboardSeconds then minimum else string(v: dashboardSeconds) + \"s\"}])"
+          },
+          "version": "v0"
+        },
+        "refresh": "onTimeRangeChanged",
+        "regex": "",
+        "regexApplyTo": "value",
+        "skipUrlSync": true,
+        "sort": "disabled"
+      }
+    }
+  ]
 }

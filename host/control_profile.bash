@@ -22,3 +22,6 @@ export RENDER_GID="$(stat -c '%g' /dev/dri/renderD128)"
 
 # set concert launcher output folder
 export CONCERT_LAUNCHER_STDOUT_PATH=/var/log/concert_launcher
+
+# override concert launcher config using new remote config api
+export CONCERT_LAUNCHER_DEFAULT_CONFIG='~/kyon_config/gui/launcher_config.yaml'
