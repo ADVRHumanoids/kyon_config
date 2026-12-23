@@ -151,7 +151,24 @@ Install the required tools on the **client**:
 sudo apt install -y wireguard sshpass
 ```
 
-SSH access to `kyon@kyon03-robot` must be reachable from the client (either on the LAN or via a jump host).
+### Connection mode
+
+The script checks whether the client has a `10.24.15.x` address and picks the mode accordingly:
+
+| Client has `10.24.15.x` address | Server host (SSH and WireGuard) | Networks routed via VPN |
+|---|---|---|
+| Yes (robot wifi / LAN) | `10.24.15.102` | `10.0.0.0/24` |
+| No (robot WAN port) | `kyon03-robot` | `10.0.0.0/24`, `10.24.15.0/24` |
+
+If `kyon03-robot` cannot be resolved, set the robot's WAN IP before running the script (it is ignored on the robot wifi / LAN):
+
+```bash
+export KYON_ROBOT_WAN_IP=<ip>
+```
+
+If you switch network while connected, run the script again to reconnect in the right mode.
+
+The selected host must be in the client's SSH `known_hosts`: connect to it once with plain `ssh` before running the script.
 
 ### Connect
 
@@ -159,7 +176,7 @@ SSH access to `kyon@kyon03-robot` must be reachable from the client (either on t
 ./connect-wg.bash
 ```
 
-You will be prompted for the password of `kyon@kyon03-robot`.  
+You will be prompted for the password of the `kyon` user on the selected host.  
 On first run the script generates a keypair under `~/.wireguard/` (`kyon.key` / `kyon.pub`).  
 After connecting it prints the assigned VPN IP and reachable hosts:
 

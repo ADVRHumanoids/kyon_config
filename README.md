@@ -122,7 +122,7 @@ $ kyon_connect down     # disconnect VPN
 
 Internally it runs two steps, which can also be invoked independently:
 
-1. **`kyon_connect_wg`** — calls `network/wg/connect-wg.bash` to establish a WireGuard tunnel into the robot LAN. On first run it generates a local keypair under `~/.wireguard/` and registers a dynamic peer on `kyon-control`. You will be prompted once for the remote machine password. The tunnel gives the client full IP-level access to the robot LAN (`10.24.15.0/24`) and the VPN subnet (`10.0.0.0/24`).
+1. **`kyon_connect_wg`** — calls `network/wg/connect-wg.bash` to establish a WireGuard tunnel into the robot LAN. On first run it generates a local keypair under `~/.wireguard/` and registers a dynamic peer on `kyon-control`. You will be prompted once for the remote machine password. The tunnel gives the client access to the VPN subnet (`10.0.0.0/24`) and, when connecting through the robot's WAN port, to the robot LAN (`10.24.15.0/24`). If the client is already on the robot LAN or wifi (it has a `10.24.15.x` address), LAN traffic stays off the VPN.
 
 2. **`kyon_connect_zenoh`** — starts the `zenoh_bridge_client` container, which connects to the `zenoh_bridge_server` running on `kyon-control` over the WireGuard tunnel. This bridges ROS 2 topics across the link without relying on DDS multicast, which does not work over a routed VPN.
 
