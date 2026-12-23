@@ -177,7 +177,7 @@ SynapticonESC_103:
   position_limits_rad:
     min: -0.1
     max: 2.7
-  link_zero_incr: 4083
+  link_zero_incr: 1382
 
 SynapticonESC_203:
   position_limits_rad:
@@ -210,7 +210,7 @@ SynapticonESC_54:
   position_limits_rad:
     min: -3.0
     max: 3.0
-  link_zero_incr: 3167  # -267176
+  link_zero_incr: 3159
   ntc_steinhart_hart_coeffs: [7.18e-4, 2.15e-4, 1.05e-7]
 
 SynapticonESC_55:
