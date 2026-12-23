@@ -143,5 +143,20 @@ xbotcore_param:
   /xbot/hal/joint_safety/filter_fast_cutoff_hz: {value: 40.0, type: double}
   /xbot/hal/joint_safety/delta_check_dt: 0.12
 
+  # Frozen encoder and no-torque checks (XBot2 branch joint-checks), legs only: wheels do not follow the impedance law,
+  # and the arms have no recorded data.
+  /xbot/hal/joint_checks/enable/hip_roll_1: {value: true, type: bool}
+  /xbot/hal/joint_checks/enable/hip_pitch_1: {value: true, type: bool}
+  /xbot/hal/joint_checks/enable/knee_pitch_1: {value: true, type: bool}
+  /xbot/hal/joint_checks/enable/hip_roll_2: {value: true, type: bool}
+  /xbot/hal/joint_checks/enable/hip_pitch_2: {value: true, type: bool}
+  /xbot/hal/joint_checks/enable/knee_pitch_2: {value: true, type: bool}
+  /xbot/hal/joint_checks/enable/hip_roll_3: {value: true, type: bool}
+  /xbot/hal/joint_checks/enable/hip_pitch_3: {value: true, type: bool}
+  /xbot/hal/joint_checks/enable/knee_pitch_3: {value: true, type: bool}
+  /xbot/hal/joint_checks/enable/hip_roll_4: {value: true, type: bool}
+  /xbot/hal/joint_checks/enable/hip_pitch_4: {value: true, type: bool}
+  /xbot/hal/joint_checks/enable/knee_pitch_4: {value: true, type: bool}
+
 
 
